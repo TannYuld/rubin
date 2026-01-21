@@ -1,27 +1,18 @@
-use std::{borrow::Cow, fmt::Debug, marker::PhantomData, sync::LazyLock};
+use std::{borrow::Cow, fmt::Debug, marker::PhantomData, path::PathBuf};
 
-use reqwest::blocking::Client;
+use chrono::Local;
 
-use crate::git::github::GithubProvider;
+use crate::{TEMP_PATH, error::RubinError, fetch, git::github::GithubProvider};
 
 pub mod github;
 
-static CLIENT: LazyLock<Client> = LazyLock::new(|| {
-    reqwest::blocking::Client::builder()
-        .user_agent("rubin/1.0")
-        .build()
-        .expect("Failed to create reqest client")
-});
-
 pub trait GitProvider: Debug {
-    fn default_branch(url: &str) -> Option<String>;
     fn get_branch_from_url(url: &str) -> Option<String>;
-
-    fn api_endpoint() -> &'static str;
     fn raw_src_endpoint() -> &'static str;
     fn domain() -> &'static str;
 
     fn url2raw_src_url(url: &str, branch: &str) -> Option<String>;
+    fn repo_name(url: &str) -> Option<String>;
     // fn branch_exist(branch: &str) -> bool;
 }
 
@@ -31,6 +22,7 @@ where
     T: GitProvider,
 {
     branch: String,
+    name: String,
     url: String,
     raw_src_url: String,
     _phantom: PhantomData<T>,
@@ -41,18 +33,15 @@ where
     T: GitProvider,
 {
     pub fn try_new(url: String) -> Option<Repo> {
-        let branch = if let Some(branch) = T::get_branch_from_url(&url) {
-            branch
-        } else if let Some(branch) = T::default_branch(&url) {
-            branch
-        } else {
-            panic!("Cannot determine branch from given url.");
-        };
-
+        let name = T::repo_name(&url)?;
         let url = url;
+
+        let branch = T::get_branch_from_url(&url)?;
         let raw_src_url = T::url2raw_src_url(&url, &branch)?;
+
         Some(Repo {
             branch,
+            name,
             url,
             raw_src_url,
             _phantom: PhantomData,
@@ -72,12 +61,31 @@ where
     //     false
     // }
 
-    pub fn get_file<'a, F: Into<Cow<'a, str>>>(&self, file_name: F) -> Option<String> {
-        let res = CLIENT
-            .get(format!("{}{}", &self.raw_src_url, file_name.into()))
+    pub fn get_file(&self, file_name: &str) -> Option<String> {
+        let res = fetch::CLIENT
+            .get(format!("{}/{}", &self.raw_src_url, file_name))
             .send()
             .map_or(None, |res| Some(res))?;
 
         res.text().map_or(None, |res| Some(res))
+    }
+
+    pub fn get_source_code(&self, download_path: PathBuf) -> Result<PathBuf, RubinError> {
+        let download_adress = format!("{}.zip", self.raw_src_url);
+        let download_name = format!(
+            "{}-{}-{}.zip",
+            self.name,
+            self.branch,
+            Local::now().format("%Y-%m-%d-%H%M%S")
+        );
+
+        let mut download_path: PathBuf = (&TEMP_PATH).to_path_buf();
+        download_path.push(download_name);
+
+        let zipped_source_code = fetch::download_from_soruce(download_adress, download_path)?;
+
+        todo!("sd");
+
+        // Ok(download_path)
     }
 }
