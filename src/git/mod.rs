@@ -48,19 +48,6 @@ where
         })
     }
 
-    // pub fn switch_branch(&mut self, branch: Cow<'static, str>) -> bool {
-    //     if T::branch_exist(&branch) {
-    //         self.branch = branch.to_string();
-
-    //         // If a Repo object could be created, that means that
-    //         // endpoint match to be able to create a raw source url. So unwraping is safe
-    //         self.raw_src_url = T::url2raw_src_url(&self.url, &self.branch).unwrap();
-    //         return true;
-    //     }
-
-    //     false
-    // }
-
     pub fn get_file(&self, file_name: &str) -> Option<String> {
         let res = fetch::CLIENT
             .get(format!("{}/{}", &self.raw_src_url, file_name))
@@ -70,22 +57,8 @@ where
         res.text().map_or(None, |res| Some(res))
     }
 
-    pub fn get_source_code(&self, download_path: PathBuf) -> Result<PathBuf, RubinError> {
-        let download_adress = format!("{}.zip", self.raw_src_url);
-        let download_name = format!(
-            "{}-{}-{}.zip",
-            self.name,
-            self.branch,
-            Local::now().format("%Y-%m-%d-%H%M%S")
-        );
-
-        let mut download_path: PathBuf = (&TEMP_PATH).to_path_buf();
-        download_path.push(download_name);
-
-        let zipped_source_code = fetch::download_from_soruce(download_adress, download_path)?;
-
-        todo!("sd");
-
-        // Ok(download_path)
+    pub fn get_source_code(&self, download_path: &PathBuf) -> Result<(), RubinError> {
+        fetch::download_source_code(&self.url, download_path, Some(self.branch.to_owned()))?;
+        Ok(())
     }
 }

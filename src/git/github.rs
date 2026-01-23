@@ -1,4 +1,4 @@
-use crate::git::GitProvider;
+use crate::{fetch, git::GitProvider};
 
 // static GITHUB_API_ENDPOINT: &'static str = "api.github.com";
 static RAW_GITHUB_ENDPOINT: &'static str = "raw.githubusercontent.com";
@@ -31,6 +31,9 @@ impl GitProvider for GithubProvider {
     fn get_branch_from_url(url: &str) -> Option<String> {
         let mut info = get_info(url)?.skip(3);
         info.next().map(|f| f.to_string())
+        .or_else(|| {
+            fetch::get_default_branch(url).map_or(None, |f| Some(f))
+        })
     }
     
     fn repo_name(url: &str) -> Option<String> {
