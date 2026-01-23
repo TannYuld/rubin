@@ -10,6 +10,10 @@ pub enum RubinError{
     CargoError(#[from] CargoError),
     #[error("{0}")]
     FileSystemError(#[from] FileSystemError),
+    #[error("{0}")]
+    IoError(#[from] std::io::Error),
+    #[error("{0}")]
+    Message(String),
 
     #[error("This project is not a valid rubin project. ([package.metadata.rubin] key cannot found in Cargo.toml)")]
     ProjectNotRubinProject,
@@ -39,6 +43,10 @@ pub enum RepoError{
     RemoteHasNotHEADRef,
     #[error("Remote HEAD is not a symbolic reference. server might not support this capability.")]
     RemoteHEADIsNotSymbolicRef,
+    #[error("Remote reference error. ({0})")]
+    RemoteRefError(String),
+    #[error("Cannot validate ref. {0}")]
+    CantValidateRef(#[from] gix::validate::reference::name::Error),
 }
 
 #[derive(Debug, Error)]

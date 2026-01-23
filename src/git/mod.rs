@@ -2,7 +2,7 @@ use std::{borrow::Cow, fmt::Debug, marker::PhantomData, path::PathBuf};
 
 use chrono::Local;
 
-use crate::{TEMP_PATH, error::RubinError, fetch, git::github::GithubProvider};
+use crate::{error::RubinError, fetch, git::github::GithubProvider};
 
 pub mod github;
 
@@ -13,7 +13,7 @@ pub trait GitProvider: Debug {
 
     fn url2raw_src_url(url: &str, branch: &str) -> Option<String>;
     fn repo_name(url: &str) -> Option<String>;
-    // fn branch_exist(branch: &str) -> bool;
+    fn repo_url(url: &str) -> String;
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
@@ -34,15 +34,15 @@ where
 {
     pub fn try_new(url: String) -> Option<Repo> {
         let name = T::repo_name(&url)?;
-        let url = url;
+        let repo_url = T::repo_url(&url);
 
         let branch = T::get_branch_from_url(&url)?;
         let raw_src_url = T::url2raw_src_url(&url, &branch)?;
 
         Some(Repo {
+            url: repo_url,
             branch,
             name,
-            url,
             raw_src_url,
             _phantom: PhantomData,
         })
@@ -58,7 +58,7 @@ where
     }
 
     pub fn get_source_code(&self, download_path: &PathBuf) -> Result<(), RubinError> {
-        fetch::download_source_code(&self.url, download_path, Some(self.branch.to_owned()))?;
+        fetch::download_source_code(&self.url, download_path, Some(&self.branch))?;
         Ok(())
     }
 }

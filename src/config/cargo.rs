@@ -1,4 +1,4 @@
-use crate::config::CargoTomlPackageRoot;
+use crate::config::CargoTomlRoot;
 
 #[derive(Debug)]
 pub struct CargoConfig {
@@ -9,14 +9,14 @@ pub struct CargoConfig {
     pub edition: String,
 }
 
-impl From<CargoTomlPackageRoot> for CargoConfig {
-    fn from(value: CargoTomlPackageRoot) -> Self {
+impl From<CargoTomlRoot> for CargoConfig {
+    fn from(value: CargoTomlRoot) -> Self {
         Self {
-            version: value.version,
-            authors: value.authors,
-            crate_name: value.name,
-            crate_desc: value.description,
-            edition: value.edition,
+            version: value.package.version,
+            authors: value.package.authors,
+            crate_name: value.package.name,
+            crate_desc: value.package.description,
+            edition: value.package.edition,
         }
     }
 }

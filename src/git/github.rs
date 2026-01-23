@@ -40,6 +40,20 @@ impl GitProvider for GithubProvider {
         let mut info = get_info(url)?.skip(1);
         info.next().map(|f| f.to_string())
     }
+    
+    fn repo_url(mut url: &str) -> String {
+        if url.starts_with("https://") {
+            let (_, res) = url.split_at(8);
+            url = res;
+        }
+        if url.starts_with("http://") {
+            let (_, res) = url.split_at(7);
+            url = res;
+        }
+        let mut res = url.split('/').take(3).collect::<Vec<_>>().join("/");
+        res.insert_str(0, "https://");
+        res
+    }
 }
 
 fn get_info<'a>(url: &'a str) -> Option<std::iter::Skip<std::str::Split<'a, &'a str>>> {
